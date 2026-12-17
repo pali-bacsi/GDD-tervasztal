@@ -93,6 +93,7 @@ details{max-width:68ch}summary{cursor:pointer;color:var(--blue);font-weight:600;
 @media(max-width:560px){.sr{flex-direction:column;align-items:flex-start;gap:6px}.two,.duel{grid-template-columns:1fr}.row{flex-direction:column}.row .tools{max-width:none;align-self:flex-end;order:-1;margin:-6px -6px -6px 0}.cells{width:100%}.pc{width:calc(50% - 8px);min-height:150px;padding:12px}.pc strong{font-size:1.1rem}.fl{flex-wrap:wrap}.fehead{flex-direction:column;align-items:stretch}.checks li{align-items:flex-start}.quick{flex-direction:column}}
 @media print{body{display:block;background:#fff}#side,.noprint,#toast{display:none!important}#main{padding:0;max-width:none}.doc{box-shadow:none;padding:0}.doc h2,.doc h3,.doc h4{break-after:avoid}.doc tr{break-inside:avoid}.tw{overflow:visible}@page{margin:20mm}}
 .row.rec .cells{grid-template-columns:minmax(0,1fr)}.t-text textarea{min-height:5.800rem}.rec textarea,.gate textarea{min-height:4.200rem}
+.exs{max-width:none;border-top:1px solid #5c9084;padding-top:14px}.exs summary{color:inherit;font-size:1rem}.exs ul{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:14px 32px}.exs strong{display:block;color:var(--pawn);font-weight:650}.exs p{border:0;padding:0;margin-top:18px}
 </style>
 </head>
 <body>
@@ -206,8 +207,17 @@ const TEMPLATE=[
 /* Ha egy kész fázis alapja megváltozik, az app átnézésre jelöli. */
 const AFFECTS={pick:['koncepcio'],logline:['elmeny'],pillars:['elmeny','loop','rendszerek','tartalom','terjedelem'],audience:['elmeny','tartalom'],feel:['loop','rendszerek'],mda:['loop','rendszerek'],loopS:['rendszerek'],loopM:['rendszerek','tartalom'],loopL:['rendszerek'],mech:['tartalom','terjedelem'],levels:['terjedelem'],enem:['terjedelem']};
 
+const FREE_EX=()=>[
+'Mechanika: csak akkor mozoghatsz, amikor az ellenfél pislog.',
+'Érzés: olyan megkönnyebbülés, mint amikor az utolsó pillanatban éred el a buszt.',
+'Szerep: te vagy a kísértet, és a beköltöző családot kell szelíden elijesztened.',
+'Helyszín: egy lift, ahol minden emelet egy másik évtized.',
+'Egyetlen jelenet: hazaérsz, és valaki már megterített két személyre.',
+'Saját élmény: gyerekkoromban a járólapok közti fugára nem volt szabad rálépni.',
+'Ami más játékban zavar: mindig felveszek minden tárgyat. Mi lenne, ha minden felvett tárgyért le kellene tenni egyet?',
+'Kép vagy hang: rádiózúgás, amelyből csak forgatás közben lesz érthető szó.'];
 const TECHS=()=>[
-{id:'free',name:'Szabad ötletelés',help:'Indíts el egy tízperces órát, és írj le mindent, ami eszedbe jut. Ne javíts, ne törölj.',parts:[]},
+{id:'free',name:'Szabad ötletelés',help:'Indíts el egy tízperces órát, és írj le mindent, ami eszedbe jut. Ne javíts, ne törölj. Egy félmondat is elég.',ex:FREE_EX(),parts:[]},
 {id:'mash',name:'Keresztezés',help:'Húzz egy műfajt, egy témát és egy csavart, majd keresd meg, hol illenek össze.',parts:[
  {label:'Műfaj',cards:['Kártyajáték','Bullet heaven','Point-and-click kaland','Logikai játék','Toronyvédő','Platformer','Ritmusjáték','Menedzserjáték','Lopakodós','Roguelike','Versenyzős','Horgászós','Fizikai ügyességi','Szövegalapú','Túlélő','Vizuális regény']},
  {label:'Téma',cards:['Éjszakai buszjárat','Elhagyott vidámpark','Méhkas','Postahivatal','Tengerfenék','Nagymama konyhája','Bírósági tárgyalás','Lomtalanítás','Űrállomás karbantartása','Színház a kulisszák mögött','Gombaszedés','Óvoda','Vasúti váltóőr','Álmok','Zálogház','Tűzoltólaktanya']},
@@ -307,7 +317,7 @@ function normalise(p){
  if(isObj(p.ev))o.ev={...b.ev,...p.ev};
  ['s','args','pairs'].forEach(k=>{if(!isObj(o.ev[k]))o.ev[k]={}});
  o.ev.crit=(Array.isArray(o.ev.crit)?o.ev.crit:[]).filter(isObj).map(c=>({id:String(c.id||uid()),n:String(c.n??''),w:+c.w||1,h:String(c.h??'')}));
- if(Array.isArray(p.techs)&&p.techs.length)o.techs=p.techs.filter(isObj).map(t=>({id:String(t.id||uid()),name:String(t.name??''),help:String(t.help??''),parts:(Array.isArray(t.parts)?t.parts:[]).filter(isObj).map(x=>({label:String(x.label??''),cards:(Array.isArray(x.cards)?x.cards:[]).map(String)}))}));
+ if(Array.isArray(p.techs)&&p.techs.length)o.techs=p.techs.filter(isObj).map(t=>({id:String(t.id||uid()),name:String(t.name??''),help:String(t.help??''),ex:Array.isArray(t.ex)?t.ex.map(String):t.id==='free'?FREE_EX():[],parts:(Array.isArray(t.parts)?t.parts:[]).filter(isObj).map(x=>({label:String(x.label??''),cards:(Array.isArray(x.cards)?x.cards:[]).map(String)}))}));
  o.tech=String(p.tech||o.techs[0].id);
  if(Array.isArray(p.layout)){
   const l=p.layout.filter(e=>isObj(e)&&(e.custom||TEMPLATE.some(t=>t.id===e.id)));
@@ -335,7 +345,7 @@ function phases(p,all){
 let S=Store.load();
 if(!S||!Array.isArray(S.projects)||!S.projects.length){const p=newProject('Első játékom');S={projects:[p],cur:p.id}}
 else S.projects=S.projects.filter(isObj).map(normalise);
-let view={t:'phase',id:null},editing=false,techEdit=false,critEdit=false,hand=null,timer=null,gddOpt={empty:false,app:true};
+let view={t:'phase',id:null},editing=false,techEdit=false,critEdit=false,hand=null,exOpen=true,timer=null,gddOpt={empty:false,app:true};
 const P=()=>S.projects.find(p=>p.id===S.cur)||S.projects[0];
 let saveT;
 function save(now){clearTimeout(saveT);P().updated=Date.now();$('#saved').textContent='Mentés…';
@@ -442,12 +452,13 @@ function loopSvg(n,time){const R=62,c=85,pt=a=>[c+R*Math.sin(a),c-R*Math.cos(a)]
 
 function ideasView(){const p=P(),t=p.techs.find(x=>x.id===p.tech)||p.techs[0],ideas=p.v.ideas||[];const ti=p.techs.indexOf(t);
  let table;
- if(techEdit)table=`<div class="techedit"><label>Módszer neve${inp(['techs',ti,'name'],'Módszer neve')}</label><label>Mit kell csinálni?${area(['techs',ti,'help'],'Mit kell csinálni?','',2)}</label>${t.parts.map((x,i)=>`<div class="deck"><label>Pakli neve${inp(['techs',ti,'parts',i,'label'],'Pakli neve')}</label><label>Kártyák, soronként egy<textarea rows="7" data-cards="${i}">${esc(x.cards.join('\n'))}</textarea></label>${btn('partDel','Pakli törlése',{c:'b sm',d:{i}})}</div>`).join('')}<div class="bar">${btn('partAdd','Új pakli')}${btn('techDel','Módszer törlése',{x:p.techs.length<2})}${btn('techEdit','Kész a szerkesztés',{c:'b main'})}</div></div>`;
- else table=`<p>${esc(t.help)}</p>${t.parts.length?`<div class="hand">${t.parts.map((x,i)=>`<div class="pc"><span>${esc(x.label)}</span><strong>${hand?esc(hand[i]||''):'?'}</strong></div>`).join('')}</div>`:`<div class="clock" role="timer">${clockTxt()}</div>`}<div class="bar">${t.parts.length?btn('draw',hand?'Másikat húzok':'Húzok',{c:'b main'})+(hand?btn('keep','Ötletkártya ebből'):''):btn('timer',timer?'Óra leállítása':'Tíz perc indítása',{c:'b main'})}${btn('techEdit','Módszer szerkesztése',{c:'b ghost'})}</div>`;
+ if(techEdit)table=`<div class="techedit"><label>Módszer neve${inp(['techs',ti,'name'],'Módszer neve')}</label><label>Mit kell csinálni?${area(['techs',ti,'help'],'Mit kell csinálni?','',2)}</label><label>Példák, soronként egy<textarea rows="4" data-exs="1">${esc((t.ex||[]).join('\n'))}</textarea></label>${t.parts.map((x,i)=>`<div class="deck"><label>Pakli neve${inp(['techs',ti,'parts',i,'label'],'Pakli neve')}</label><label>Kártyák, soronként egy<textarea rows="7" data-cards="${i}">${esc(x.cards.join('\n'))}</textarea></label>${btn('partDel','Pakli törlése',{c:'b sm',d:{i}})}</div>`).join('')}<div class="bar">${btn('partAdd','Új pakli')}${btn('techDel','Módszer törlése',{x:p.techs.length<2})}${btn('techEdit','Kész a szerkesztés',{c:'b main'})}</div></div>`;
+ else table=`<p>${esc(t.help)}</p>${t.parts.length?`<div class="hand">${t.parts.map((x,i)=>`<div class="pc"><span>${esc(x.label)}</span><strong>${hand?esc(hand[i]||''):'?'}</strong></div>`).join('')}</div>`:`<div class="clock" role="timer">${clockTxt()}</div>`}<div class="bar">${t.parts.length?btn('draw',hand?'Másikat húzok':'Húzok',{c:'b main'})+(hand?btn('keep','Ötletkártya ebből'):''):btn('timer',timer?'Óra leállítása':'Tíz perc indítása',{c:'b main'})}${btn('techEdit','Módszer szerkesztése',{c:'b ghost'})}</div>${exView(t)}`;
  return `<div class="techs" role="group" aria-label="Ötletelési módszer">${p.techs.map(x=>btn('tech',esc(x.name||'Névtelen'),{c:'tab',p:x===t,d:{id:x.id}})).join('')}${btn('techAdd','Új módszer',{c:'tab plus'})}</div><div class="felt">${table}</div>
  <form class="quick" data-form="idea"><input type="text" id="newIdea" aria-label="Új ötlet" placeholder="Írj be egy ötletet, és nyomj Entert" autocomplete="off"><button class="b main">Hozzáadás</button></form>
  <p class="hint">${ideas.length?`${ideas.length} ötlet. Csillagozd meg, amelyiket értékelni szeretnéd. Ha egyiket sem jelölöd, mind bekerül.`:'Még nincs ötlet. Az első lehet egészen rossz is, csak indulj el.'}</p>
  <div class="ideas">${ideas.map((x,i)=>`<article class="idea${x.fav?' fav':''}">${btn('fav',STAR,{c:'ic star',p:x.fav,l:'Értékelésre jelölöm',d:{i}})}${btn('rowDel',X,{c:'ic del',l:'Ötlet törlése',d:{f:'ideas',i}})}${area(['v','ideas',i,'t'],'Ötlet címe','Cím',1)}${area(['v','ideas',i,'d'],'Részletek','Részletek, képek a fejedben, kérdések',3)}</article>`).join('')}</div>`}
+const exView=t=>(t.ex||[]).length?`<details class="exs"${exOpen?' open':''}><summary>Milyen ötleteket érdemes leírni?</summary><ul>${t.ex.map(x=>{const m=x.match(/^([^:]{2,40}):\s+(.+)$/);return `<li>${m?`<strong>${esc(m[1])}</strong>${esc(m[2][0].toUpperCase()+m[2].slice(1))}`:esc(x)}</li>`}).join('')}</ul>${t.id==='free'?'<p>Ha egy ötlet túl általános, tegyél hozzá egy szabályt vagy helyzetet. Az „egy horrorjáték” még csak műfaj. A „horror, ahol csak addig látsz, amíg zajt csapsz” már ötlet.</p>':''}</details>`:'';
 const clockTxt=()=>{const s=timer?Math.max(0,Math.round((timer.end-Date.now())/1000)):600;return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
 
 function evalView(){const p=P(),e=p.ev,l=shortlist(p);
@@ -537,7 +548,7 @@ const A={
  mosImport:d=>{const v=P().v,a=v[d.f]||(v[d.f]=[]);(v.mech||[]).filter(m=>has(m.n)&&!a.some(x=>x.src===m.id)).forEach(m=>a.push({id:uid(),src:m.id,t:m.n,c:'must'}));save();render()},
  tech:d=>{P().tech=d.id;hand=null;techEdit=false;save();render()},
  techEdit:()=>{techEdit=!techEdit;hand=null;render()},
- techAdd:()=>{const t={id:uid(),name:'Saját módszer',help:'Írd le, mit kell csinálni.',parts:[{label:'Pakli',cards:[]}]};P().techs.push(t);P().tech=t.id;techEdit=true;hand=null;save();render()},
+ techAdd:()=>{const t={id:uid(),name:'Saját módszer',help:'Írd le, mit kell csinálni.',ex:[],parts:[{label:'Pakli',cards:[]}]};P().techs.push(t);P().tech=t.id;techEdit=true;hand=null;save();render()},
  techDel:()=>undoable('Módszer törölve.',()=>{const p=P();p.techs=p.techs.filter(t=>t.id!==p.tech);p.tech=p.techs[0].id;techEdit=false}),
  partAdd:()=>{const p=P();p.techs.find(t=>t.id===p.tech).parts.push({label:'Új pakli',cards:[]});save();render()},
  partDel:d=>undoable('Pakli törölve.',()=>{const p=P();p.techs.find(t=>t.id===p.tech).parts.splice(+d.i,1)}),
@@ -577,10 +588,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
 document.addEventListener('input',e=>{const t=e.target,p=P(),d=t.dataset;if(t.tagName==='TEXTAREA')grow(t);
  if(d.b){const path=JSON.parse(d.b);let o=p;path.slice(0,-1).forEach((k,i)=>{if(o[k]==null)o[k]=typeof path[i+1]==='number'?[]:{};o=o[k]});o[path.at(-1)]=d.num?+t.value:t.value;if(path[0]==='v')touch(path[1],fieldLabel(path[1]));save();if(d.num||(t.tagName==='SELECT'&&path[3]==='ph'))render()}
  else if(d.cards!==undefined){p.techs.find(x=>x.id===p.tech).parts[+d.cards].cards=t.value.split('\n').map(s=>s.trim()).filter(Boolean);save()}
+ else if(d.exs){p.techs.find(x=>x.id===p.tech).ex=t.value.split('\n').map(s=>s.trim()).filter(Boolean);save()}
  else if(d.le){const en=entry();if(d.le==='ptitle')en.title=t.value;else if(d.le==='pgoal')en.goal=t.value;else en.fields[+d.i][d.le]=t.value;save();renderNav()}
  else if(d.mos!==undefined){p.v[d.f][+d.mos].c=t.value;save();render()}
  else if(d.pname){S.projects.find(x=>x.id===d.pname).name=t.value;save();renderNav()}
  else if(d.opt){gddOpt[d.opt]=t.checked;render()}});
+document.addEventListener('toggle',e=>{if(e.target.matches?.('.exs'))exOpen=e.target.open},true);
 /* Lenyomott egérgomb közben nem cseréljük le a menüt, különben elveszne a kattintás. */
 let down=false,navDue=false;
 addEventListener('pointerdown',()=>down=true,true);
